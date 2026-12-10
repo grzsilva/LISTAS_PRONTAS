@@ -96,7 +96,7 @@ $('#fb').onchange=async e=>{try{B=await readX(e.target.files[0],'Nome Completo')
 $('#fp').onchange=async e=>{try{
   const f=e.target.files[0];if(!f)return;
   const wb=XLSX.read(await f.arrayBuffer());
-  const aliases={nome:['nome','nomecompleto','nomedoprofissional','profissional','colaborador','nomedocolaborador'],atu:['atuacao','funcao','cargo','papel','atividade','perfil','funcaodoprofissional'],nuc:['nucleo','nucleos','unidadenucleo','local','unidade','nucleodeatuacao']};
+  const aliases={nome:['nome','nomecompleto','nomedoprofissional','profissional','colaborador','nomedocolaborador'],atu:['atuacao','funcao','cargo','papel','atividade','perfil','funcaodoprofissional'],nuc:['nucleo','nucleos','unidadenucleo','local','unidade','nucleodeatuacao','nucleoatuacao','nucleodeatuação','núcleo de atuação','nucleosdeatuacao','unidades','unidade de atuação']};
   let found=[];
   for(const sheet of wb.SheetNames){
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:''});
@@ -155,7 +155,7 @@ function build(){
       const candidates=(PR||[]).map((q,i)=>({q,i})).filter(x=>rx.test(norm(x.q.atu)));
       const sameNuc=candidates.filter(x=>nucMatch(x.q));
       const specific=sameNuc.filter(x=>norm(x.q.atu).includes(norm(t.ativ)));
-      const chosen=(mod&&specific.length===1?specific[0]:null)||(sameNuc.length===1?sameNuc[0]:null)||(!mod&&sameNuc.length?sameNuc[0]:null);
+      const chosen=(mod&&specific.length===1?specific[0]:null)||(sameNuc.length===1?sameNuc[0]:null)||(!mod&&sameNuc.length?sameNuc[0]:null)||(mod&&sameNuc.length?sameNuc[0]:null);
       return chosen?chosen.i:'';
     };
     t.coord=pick(/coordenador|coordenacao|coordena/,false);
@@ -228,16 +228,19 @@ const NUM=[1,2,3,4,5,6,7,8,10,11,13,14,15,16,19,20,23,24,25,26,27,30,31,32,33,34
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
 const LI=new Image();
 const FP=Promise.all([new FontFace('CarlitoV',b64(FR),{weight:'normal'}),new FontFace('CarlitoV',b64(FB),{weight:'bold'})].map(f=>f.load().then(()=>document.fonts.add(f))).concat([new Promise(r=>{LI.onload=r;LI.onerror=r;LI.src=LOGO})])).catch(()=>{});
+// Ajuste de largura para acompanhar o último modelo oficial enviado (tabela ampliada).
+const SX=1.25, OX=-25;
+const X=v=>v*SX+OX;
 const pdfB=d=>({
-  r:(a,b,c,e,col)=>{d.setFillColor(...rgb(col));d.rect(a,b,c-a,e-b,'F')},
-  t:(s,x,y,sz,col,b,al,ang)=>{d.setFont('Carlito',b?'bold':'normal').setFontSize(sz).setTextColor(...rgb(col));s=String(s);
+  r:(a,b,c,e,col)=>{d.setFillColor(...rgb(col));d.rect(X(a),b,X(c)-X(a),e-b,'F')},
+  t:(s,x,y,sz,col,b,al,ang)=>{d.setFont('Carlito',b?'bold':'normal').setFontSize(sz).setTextColor(...rgb(col));s=String(s);x=X(x);
     if(ang)d.text(s,x,y+d.getTextWidth(s)/2,{angle:90});else d.text(s,x,y,{align:al||'center'})},
-  i:(a,b,c,e)=>d.addImage(LOGO,'JPEG',a,b,c,e)});
+  i:(a,b,c,e)=>d.addImage(LOGO,'JPEG',X(a),b,X(a+c)-X(a),e)});
 const cvB=(c,k)=>{const g=c.getContext('2d');return{
-  r:(a,b,cc,e,col)=>{g.fillStyle='#'+col;g.fillRect(a*k,b*k,(cc-a)*k,(e-b)*k)},
-  t:(s,x,y,sz,col,b,al,ang)=>{g.fillStyle='#'+col;g.font=(b?'bold ':'')+(sz*k)+'px CarlitoV';g.textBaseline='alphabetic';g.textAlign=al||'center';
-    if(ang){g.save();g.translate(x*k,y*k);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(String(s),0,0);g.restore()}else g.fillText(String(s),x*k,y*k)},
-  i:(a,b,cc,e)=>{if(LI.naturalWidth)g.drawImage(LI,a*k,b*k,cc*k,e*k)}}};
+  r:(a,b,cc,e,col)=>{g.fillStyle='#'+col;g.fillRect(X(a)*k,b*k,(X(cc)-X(a))*k,(e-b)*k)},
+  t:(s,x,y,sz,col,b,al,ang)=>{g.fillStyle='#'+col;g.font=(b?'bold ':'')+(sz*k)+'px CarlitoV';g.textBaseline='alphabetic';g.textAlign=al||'center';x=X(x)*k;
+    if(ang){g.save();g.translate(x,y*k);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(String(s),0,0);g.restore()}else g.fillText(String(s),x,y*k)},
+  i:(a,b,cc,e)=>{if(LI.naturalWidth)g.drawImage(LI,X(a)*k,b*k,(X(a+cc)-X(a))*k,e*k)}}};
 
 function page(B,t,y,m,x,o){
   const{R,B:BD,D}=S,F=$('#fl').value,hm=$('#hol').value,dm=$('#dash').value,n=new Date(y,m+1,0).getDate();
